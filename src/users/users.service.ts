@@ -30,9 +30,14 @@ export class UsersService {
   }
 
   async updateSettings(uid: string, settings: UpdateSettingsDto): Promise<UserDocument | null> {
+    const updateQuery: Record<string, any> = {};
+    if (settings.currency !== undefined) updateQuery['settings.currency'] = settings.currency;
+    if (settings.theme !== undefined) updateQuery['settings.theme'] = settings.theme;
+    if (settings.monthlyBudget !== undefined) updateQuery['settings.monthlyBudget'] = settings.monthlyBudget;
+
     return this.userModel.findOneAndUpdate(
       { uid },
-      { $set: { settings } },
+      { $set: updateQuery },
       { new: true },
     ).exec();
   }

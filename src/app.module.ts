@@ -8,6 +8,7 @@ import { ExpensesModule } from './expenses/expenses.module';
 import { CategoriesModule } from './categories/categories.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { NotesModule } from './notes/notes.module';
+import { LendingModule } from './lending/lending.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { NotesModule } from './notes/notes.module';
     CategoriesModule,
     DashboardModule,
     NotesModule,
+    LendingModule,
   ],
 })
 export class AppModule {}

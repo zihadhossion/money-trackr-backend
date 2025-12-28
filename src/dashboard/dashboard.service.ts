@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { IncomeService } from '../income/income.service';
 import { ExpensesService } from '../expenses/expenses.service';
 import { UsersService } from '../users/users.service';
+import { LendingService } from '../lending/lending.service';
 
 export interface MonthlyOverview {
   totalIncome: number;
@@ -29,24 +30,29 @@ export class DashboardService {
     private readonly incomeService: IncomeService,
     private readonly expensesService: ExpensesService,
     private readonly usersService: UsersService,
+    private readonly lendingService: LendingService,
   ) {}
 
   async getMonthlyOverview(userId: string, year: number, month: number): Promise<MonthlyOverview> {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
-    const [totalIncome, totalExpenses, settings] = await Promise.all([
+    const [totalIncome, totalExpenses, lendingFlows, settings] = await Promise.all([
       this.incomeService.getTotalByDateRange(userId, startDate, endDate),
       this.expensesService.getTotalByDateRange(userId, startDate, endDate),
+      this.lendingService.getTotalFlowsByDateRange(userId, startDate, endDate),
       this.usersService.getSettings(userId),
     ]);
 
     const budgetLimit = settings?.monthlyBudget || 0;
 
+    const moneyIn = totalIncome + lendingFlows.totalBorrowed + lendingFlows.totalRepaymentsReceived;
+    const moneyOut = totalExpenses + lendingFlows.totalLent + lendingFlows.totalRepaymentsPaid;
+
     return {
       totalIncome,
       totalExpenses,
-      balance: totalIncome - totalExpenses,
+      balance: moneyIn - moneyOut,
       budgetUsed: budgetLimit > 0 ? (totalExpenses / budgetLimit) * 100 : 0,
       budgetLimit,
     };
@@ -107,15 +113,19 @@ export class DashboardService {
     const startDate = new Date(year, 0, 1);
     const endDate = new Date(year, 11, 31, 23, 59, 59);
 
-    const [totalIncome, totalExpenses] = await Promise.all([
+    const [totalIncome, totalExpenses, lendingFlows] = await Promise.all([
       this.incomeService.getTotalByDateRange(userId, startDate, endDate),
       this.expensesService.getTotalByDateRange(userId, startDate, endDate),
+      this.lendingService.getTotalFlowsByDateRange(userId, startDate, endDate),
     ]);
+
+    const moneyIn = totalIncome + lendingFlows.totalBorrowed + lendingFlows.totalRepaymentsReceived;
+    const moneyOut = totalExpenses + lendingFlows.totalLent + lendingFlows.totalRepaymentsPaid;
 
     return {
       totalIncome,
       totalExpenses,
-      balance: totalIncome - totalExpenses,
+      balance: moneyIn - moneyOut,
     };
   }
 }

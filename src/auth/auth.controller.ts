@@ -9,6 +9,12 @@ class LoginDto {
   idToken: string;
 }
 
+class RefreshDto {
+  @IsString()
+  @IsNotEmpty()
+  refreshToken: string;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -21,28 +27,29 @@ export class AuthController {
       throw new UnauthorizedException('ID token is required');
     }
 
-    const user = await this.authService.loginWithGoogle(idToken);
+    const { user, accessToken, refreshToken } = await this.authService.loginWithGoogle(idToken);
 
-    // Set HTTP-only cookie with the token
+    // Set HTTP-only cookie with the access token
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      maxAge: 15 * 60 * 1000, // 15 minutes (matches access token expiry)
       path: '/',
     };
 
-    res.cookie('session', idToken, cookieOptions);
+    res.cookie('access_token', accessToken, cookieOptions);
 
     return res.json({
       success: true,
       user,
+      refreshToken, // Refresh token returned in body as requested
     });
   }
 
   @Post('logout')
   async logout(@Res() res: Response) {
-    res.clearCookie('session', {
+    res.clearCookie('access_token', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
@@ -52,19 +59,50 @@ export class AuthController {
     return res.json({ success: true });
   }
 
+  @Post('refresh')
+  async refresh(@Body() refreshDto: RefreshDto, @Res() res: Response) {
+    const { refreshToken } = refreshDto;
+    
+    const user = await this.authService.verifyRefreshToken(refreshToken);
+    const newAccessToken = await this.authService.generateAccessToken(user);
+
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
+      maxAge: 15 * 60 * 1000, // 15 minutes
+      path: '/',
+    };
+
+    res.cookie('access_token', newAccessToken, cookieOptions);
+
+    return res.json({
+      success: true,
+      user,
+    });
+  }
+
+  @Get('verify')
+  async verify(@Req() req: Request) {
+    const accessToken = req.cookies?.access_token;
+
+    if (!accessToken) {
+      throw new UnauthorizedException('No access token');
+    }
+
+    const user = await this.authService.verifyAccessToken(accessToken);
+    return { user };
+  }
+
   @Get('me')
   async getCurrentUser(@Req() req: Request) {
-    const sessionToken = req.cookies?.session;
+    const accessToken = req.cookies?.access_token;
 
-    if (!sessionToken) {
+    if (!accessToken) {
       throw new UnauthorizedException('Not authenticated');
     }
 
-    const user = await this.authService.verifySession(sessionToken);
-
-    if (!user) {
-      throw new UnauthorizedException('Invalid session');
-    }
+    const user = await this.authService.verifyAccessToken(accessToken);
 
     return { user };
   }

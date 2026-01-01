@@ -12,20 +12,18 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const sessionToken = request.cookies?.session;
+    const accessToken = request.cookies?.access_token;
 
-    if (!sessionToken) {
-      throw new UnauthorizedException('No session token provided');
+    if (!accessToken) {
+      throw new UnauthorizedException('No access token provided');
     }
 
-    const user = await this.authService.verifySession(sessionToken);
-
-    if (!user) {
-      throw new UnauthorizedException('Invalid or expired session');
+    try {
+      const user = await this.authService.verifyAccessToken(accessToken);
+      request.user = user;
+      return true;
+    } catch (error) {
+      throw new UnauthorizedException('Invalid or expired access token');
     }
-
-    // Attach user to request
-    request.user = user;
-    return true;
   }
 }

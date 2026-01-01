@@ -21,8 +21,14 @@ export class LendingService {
     return createdLending.save();
   }
 
-  async findAll(userId: string): Promise<Lending[]> {
-    return this.lendingModel.find({ userId }).sort({ date: -1 }).exec();
+  async findAll(userId: string, startDate?: Date, endDate?: Date): Promise<Lending[]> {
+    const query: any = { userId };
+    if (startDate || endDate) {
+      query.date = {};
+      if (startDate) query.date.$gte = startDate;
+      if (endDate) query.date.$lte = endDate;
+    }
+    return this.lendingModel.find(query).sort({ date: -1 }).exec();
   }
 
   async findOne(id: string, userId: string): Promise<Lending> {
@@ -118,18 +124,28 @@ export class LendingService {
     return summary;
   }
 
-  async getTotalFlowsByDateRange(userId: string, startDate: Date, endDate: Date) {
+  async getTotalFlowsByDateRange(userId: string, startDate?: Date, endDate?: Date) {
+    const query: any = { userId };
+    const repaymentQuery: any = { userId };
+
+    if (startDate || endDate) {
+      query.date = {};
+      repaymentQuery['repayments.date'] = {};
+      if (startDate) {
+        query.date.$gte = startDate;
+        repaymentQuery['repayments.date'].$gte = startDate;
+      }
+      if (endDate) {
+        query.date.$lte = endDate;
+        repaymentQuery['repayments.date'].$lte = endDate;
+      }
+    }
+
     const [initialFlows, repaymentFlows] = await Promise.all([
       // Initial Lent/Borrowed amounts in the range
-      this.lendingModel.find({
-        userId,
-        date: { $gte: startDate, $lte: endDate },
-      }).exec(),
+      this.lendingModel.find(query).exec(),
       // Repayments made in the range
-      this.lendingModel.find({
-        userId,
-        'repayments.date': { $gte: startDate, $lte: endDate },
-      }).exec(),
+      this.lendingModel.find(repaymentQuery).exec(),
     ]);
 
     let totalLent = 0;
@@ -144,7 +160,8 @@ export class LendingService {
 
     repaymentFlows.forEach(l => {
       l.repayments.forEach(r => {
-        if (r.date >= startDate && r.date <= endDate) {
+        const isInRange = (!startDate || r.date >= startDate) && (!endDate || r.date <= endDate);
+        if (isInRange) {
           if (l.type === 'LENT') totalRepaymentsReceived += r.amount;
           else totalRepaymentsPaid += r.amount;
         }

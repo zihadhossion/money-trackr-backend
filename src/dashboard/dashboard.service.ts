@@ -34,26 +34,37 @@ export class DashboardService {
   ) {}
 
   async getMonthlyOverview(userId: string, year: number, month: number): Promise<MonthlyOverview> {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59);
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+    
+    const currentMonthStartDate = new Date(currentYear, currentMonth, 1);
+    const currentMonthEndDate = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59);
 
-    const [totalIncome, totalExpenses, lendingFlows, settings] = await Promise.all([
-      this.incomeService.getTotalByDateRange(userId, startDate, endDate),
-      this.expensesService.getTotalByDateRange(userId, startDate, endDate),
-      this.lendingService.getTotalFlowsByDateRange(userId, startDate, endDate),
+    const [
+      allTimeIncome, 
+      allTimeExpenses, 
+      allTimeLending,
+      currentMonthExpenses,
+      settings
+    ] = await Promise.all([
+      this.incomeService.getTotalByDateRange(userId),
+      this.expensesService.getTotalByDateRange(userId),
+      this.lendingService.getTotalFlowsByDateRange(userId),
+      this.expensesService.getTotalByDateRange(userId, currentMonthStartDate, currentMonthEndDate),
       this.usersService.getSettings(userId),
     ]);
 
     const budgetLimit = settings?.monthlyBudget || 0;
 
-    const moneyIn = totalIncome + lendingFlows.totalBorrowed + lendingFlows.totalRepaymentsReceived;
-    const moneyOut = totalExpenses + lendingFlows.totalLent + lendingFlows.totalRepaymentsPaid;
+    const allTimeMoneyIn = allTimeIncome + allTimeLending.totalBorrowed + allTimeLending.totalRepaymentsReceived;
+    const allTimeMoneyOut = allTimeExpenses + allTimeLending.totalLent + allTimeLending.totalRepaymentsPaid;
 
     return {
-      totalIncome,
-      totalExpenses,
-      balance: moneyIn - moneyOut,
-      budgetUsed: budgetLimit > 0 ? (totalExpenses / budgetLimit) * 100 : 0,
+      totalIncome: allTimeIncome,
+      totalExpenses: allTimeExpenses,
+      balance: allTimeMoneyIn - allTimeMoneyOut,
+      budgetUsed: budgetLimit > 0 ? (currentMonthExpenses / budgetLimit) * 100 : 0,
       budgetLimit,
     };
   }

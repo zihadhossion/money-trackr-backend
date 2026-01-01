@@ -72,14 +72,16 @@ export class ExpensesService {
     }
   }
 
-  async getTotalByDateRange(userId: string, startDate: Date, endDate: Date): Promise<number> {
+  async getTotalByDateRange(userId: string, startDate?: Date, endDate?: Date): Promise<number> {
+    const match: any = { userId };
+    if (startDate || endDate) {
+      match.date = {};
+      if (startDate) match.date.$gte = startDate;
+      if (endDate) match.date.$lte = endDate;
+    }
+
     const result = await this.expenseModel.aggregate([
-      {
-        $match: {
-          userId,
-          date: { $gte: startDate, $lte: endDate },
-        },
-      },
+      { $match: match },
       {
         $group: {
           _id: null,
@@ -91,14 +93,16 @@ export class ExpensesService {
     return result[0]?.total || 0;
   }
 
-  async getByCategory(userId: string, startDate: Date, endDate: Date): Promise<{ category: string; total: number }[]> {
+  async getByCategory(userId: string, startDate?: Date, endDate?: Date): Promise<{ category: string; total: number }[]> {
+    const match: any = { userId };
+    if (startDate || endDate) {
+      match.date = {};
+      if (startDate) match.date.$gte = startDate;
+      if (endDate) match.date.$lte = endDate;
+    }
+
     return this.expenseModel.aggregate([
-      {
-        $match: {
-          userId,
-          date: { $gte: startDate, $lte: endDate },
-        },
-      },
+      { $match: match },
       {
         $group: {
           _id: '$category',

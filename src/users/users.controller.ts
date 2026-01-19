@@ -1,23 +1,11 @@
 import { Controller, Get, Put, Body, UseGuards } from '@nestjs/common';
-import { IsNumber, IsOptional, IsString } from 'class-validator';
+
 import { UsersService } from './users.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.service';
 
-class UpdateSettingsDto {
-  @IsString()
-  @IsOptional()
-  currency?: string;
-
-  @IsString()
-  @IsOptional()
-  theme?: string;
-
-  @IsNumber()
-  @IsOptional()
-  monthlyBudget?: number;
-}
+import { UpdateSettingsDto } from './dto';
 
 @Controller('users')
 @UseGuards(AuthGuard)

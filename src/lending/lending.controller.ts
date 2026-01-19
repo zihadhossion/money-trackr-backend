@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { LendingService } from './lending.service';
-import { CreateLendingDto, UpdateLendingDto } from './dto/lending.dto';
+import { CreateLendingDto, UpdateLendingDto } from './dto';
 import { AuthGuard as JwtAuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.service';

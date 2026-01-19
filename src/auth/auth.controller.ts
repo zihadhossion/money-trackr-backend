@@ -1,19 +1,9 @@
 import { Controller, Post, Body, Res, Get, Req, UnauthorizedException } from '@nestjs/common';
 import { Response, Request } from 'express';
-import { IsString, IsNotEmpty } from 'class-validator';
+
 import { AuthService } from './auth.service';
 
-class LoginDto {
-  @IsString()
-  @IsNotEmpty()
-  idToken: string;
-}
-
-class RefreshDto {
-  @IsString()
-  @IsNotEmpty()
-  refreshToken: string;
-}
+import { LoginDto, RefreshDto } from './dto';
 
 @Controller('auth')
 export class AuthController {

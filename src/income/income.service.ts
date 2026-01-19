@@ -2,8 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Income, IncomeDocument } from './schemas/income.schema';
-import { CreateIncomeDto } from './dto/create-income.dto';
-import { UpdateIncomeDto } from './dto/update-income.dto';
+import { CreateIncomeDto, UpdateIncomeDto } from './dto';
 
 @Injectable()
 export class IncomeService {

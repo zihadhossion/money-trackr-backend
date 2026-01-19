@@ -10,8 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { IncomeService } from './income.service';
-import { CreateIncomeDto } from './dto/create-income.dto';
-import { UpdateIncomeDto } from './dto/update-income.dto';
+import { CreateIncomeDto, UpdateIncomeDto } from './dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/auth.service';

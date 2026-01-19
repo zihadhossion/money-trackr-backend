@@ -2,7 +2,8 @@ import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthUser } from '../auth/auth.service';
+import { AuthUserDto } from '../auth/dto';
+import { CategoryBreakdownDto, MonthlyOverviewDto, MonthlyTrendDto } from './dto';
 
 @Controller('dashboard')
 @UseGuards(AuthGuard)
@@ -11,10 +12,10 @@ export class DashboardController {
 
   @Get('overview')
   async getMonthlyOverview(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('year') year?: string,
     @Query('month') month?: string,
-  ) {
+  ): Promise<{ overview: MonthlyOverviewDto }> {
     const now = new Date();
     const y = year ? parseInt(year, 10) : now.getFullYear();
     const m = month ? parseInt(month, 10) : now.getMonth() + 1;
@@ -25,10 +26,10 @@ export class DashboardController {
 
   @Get('expenses-by-category')
   async getExpensesByCategory(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('year') year?: string,
     @Query('month') month?: string,
-  ) {
+  ): Promise<{ categories: CategoryBreakdownDto[] }> {
     const now = new Date();
     const y = year ? parseInt(year, 10) : now.getFullYear();
     const m = month ? parseInt(month, 10) : now.getMonth() + 1;
@@ -39,10 +40,10 @@ export class DashboardController {
 
   @Get('income-by-category')
   async getIncomeByCategory(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('year') year?: string,
     @Query('month') month?: string,
-  ) {
+  ): Promise<{ categories: CategoryBreakdownDto[] }> {
     const now = new Date();
     const y = year ? parseInt(year, 10) : now.getFullYear();
     const m = month ? parseInt(month, 10) : now.getMonth() + 1;
@@ -53,9 +54,9 @@ export class DashboardController {
 
   @Get('trends')
   async getMonthlyTrends(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('year') year?: string,
-  ) {
+  ): Promise<{ trends: MonthlyTrendDto[] }> {
     const y = year ? parseInt(year, 10) : new Date().getFullYear();
     const trends = await this.dashboardService.getMonthlyTrends(user.uid, y);
     return { trends };
@@ -63,7 +64,7 @@ export class DashboardController {
 
   @Get('yearly')
   async getYearlyOverview(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('year') year?: string,
   ) {
     const y = year ? parseInt(year, 10) : new Date().getFullYear();

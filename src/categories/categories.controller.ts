@@ -13,7 +13,7 @@ import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthUser } from '../auth/auth.service';
+import { AuthUserDto } from '../auth/dto';
 
 @Controller('categories')
 @UseGuards(AuthGuard)
@@ -21,26 +21,26 @@ export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Post()
-  async create(@CurrentUser() user: AuthUser, @Body() createCategoryDto: CreateCategoryDto) {
+  async create(@CurrentUser() user: AuthUserDto, @Body() createCategoryDto: CreateCategoryDto) {
     const category = await this.categoriesService.create(user.uid, createCategoryDto);
     return { category };
   }
 
   @Get()
-  async findAll(@CurrentUser() user: AuthUser, @Query('type') type?: string) {
+  async findAll(@CurrentUser() user: AuthUserDto, @Query('type') type?: string) {
     const categories = await this.categoriesService.findAll(user.uid, type);
     return { categories };
   }
 
   @Get(':id')
-  async findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async findOne(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     const category = await this.categoriesService.findOne(user.uid, id);
     return { category };
   }
 
   @Put(':id')
   async update(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Param('id') id: string,
     @Body() updateData: Partial<CreateCategoryDto>,
   ) {
@@ -49,7 +49,7 @@ export class CategoriesController {
   }
 
   @Delete(':id')
-  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async remove(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     await this.categoriesService.remove(user.uid, id);
     return { success: true };
   }

@@ -3,7 +3,7 @@ import { LendingService } from './lending.service';
 import { CreateLendingDto, UpdateLendingDto } from './dto';
 import { AuthGuard as JwtAuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthUser } from '../auth/auth.service';
+import { AuthUserDto } from '../auth/dto';
 
 @Controller('lending')
 @UseGuards(JwtAuthGuard)
@@ -11,13 +11,13 @@ export class LendingController {
   constructor(private readonly lendingService: LendingService) {}
 
   @Post()
-  create(@CurrentUser() user: AuthUser, @Body() createLendingDto: CreateLendingDto) {
+  create(@CurrentUser() user: AuthUserDto, @Body() createLendingDto: CreateLendingDto) {
     return this.lendingService.create(user.uid, createLendingDto);
   }
 
   @Get()
   findAll(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
@@ -27,23 +27,23 @@ export class LendingController {
   }
 
   @Get('summary')
-  getSummary(@CurrentUser() user: AuthUser) {
+  getSummary(@CurrentUser() user: AuthUserDto) {
     return this.lendingService.getSummary(user.uid);
   }
 
   @Get(':id')
-  findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  findOne(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     return this.lendingService.findOne(id, user.uid);
   }
 
   @Patch(':id')
-  update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() updateLendingDto: UpdateLendingDto) {
+  update(@CurrentUser() user: AuthUserDto, @Param('id') id: string, @Body() updateLendingDto: UpdateLendingDto) {
     return this.lendingService.update(id, user.uid, updateLendingDto);
   }
 
   @Post(':id/repayment')
   addRepayment(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Param('id') id: string,
     @Body('amount') amount: number,
   ) {
@@ -51,7 +51,7 @@ export class LendingController {
   }
 
   @Delete(':id')
-  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  remove(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     return this.lendingService.remove(id, user.uid);
   }
 }

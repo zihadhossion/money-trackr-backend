@@ -13,7 +13,7 @@ import { IncomeService } from './income.service';
 import { CreateIncomeDto, UpdateIncomeDto } from './dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthUser } from '../auth/auth.service';
+import { AuthUserDto } from '../auth/dto';
 
 @Controller('income')
 @UseGuards(AuthGuard)
@@ -21,14 +21,14 @@ export class IncomeController {
   constructor(private readonly incomeService: IncomeService) {}
 
   @Post()
-  async create(@CurrentUser() user: AuthUser, @Body() createIncomeDto: CreateIncomeDto) {
+  async create(@CurrentUser() user: AuthUserDto, @Body() createIncomeDto: CreateIncomeDto) {
     const income = await this.incomeService.create(user.uid, createIncomeDto);
     return { income };
   }
 
   @Get()
   async findAll(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
@@ -39,14 +39,14 @@ export class IncomeController {
   }
 
   @Get(':id')
-  async findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async findOne(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     const income = await this.incomeService.findOne(user.uid, id);
     return { income };
   }
 
   @Put(':id')
   async update(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Param('id') id: string,
     @Body() updateIncomeDto: UpdateIncomeDto,
   ) {
@@ -55,7 +55,7 @@ export class IncomeController {
   }
 
   @Delete(':id')
-  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async remove(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     await this.incomeService.remove(user.uid, id);
     return { success: true };
   }

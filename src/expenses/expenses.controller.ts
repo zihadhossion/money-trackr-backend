@@ -13,7 +13,7 @@ import { ExpensesService } from './expenses.service';
 import { CreateExpenseDto, UpdateExpenseDto } from './dto';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthUser } from '../auth/auth.service';
+import { AuthUserDto } from '../auth/dto';
 
 @Controller('expenses')
 @UseGuards(AuthGuard)
@@ -21,14 +21,14 @@ export class ExpensesController {
   constructor(private readonly expensesService: ExpensesService) {}
 
   @Post()
-  async create(@CurrentUser() user: AuthUser, @Body() createExpenseDto: CreateExpenseDto) {
+  async create(@CurrentUser() user: AuthUserDto, @Body() createExpenseDto: CreateExpenseDto) {
     const expense = await this.expensesService.create(user.uid, createExpenseDto);
     return { expense };
   }
 
   @Get()
   async findAll(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('category') category?: string,
@@ -40,14 +40,14 @@ export class ExpensesController {
   }
 
   @Get(':id')
-  async findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async findOne(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     const expense = await this.expensesService.findOne(user.uid, id);
     return { expense };
   }
 
   @Put(':id')
   async update(
-    @CurrentUser() user: AuthUser,
+    @CurrentUser() user: AuthUserDto,
     @Param('id') id: string,
     @Body() updateExpenseDto: UpdateExpenseDto,
   ) {
@@ -56,7 +56,7 @@ export class ExpensesController {
   }
 
   @Delete(':id')
-  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+  async remove(@CurrentUser() user: AuthUserDto, @Param('id') id: string) {
     await this.expensesService.remove(user.uid, id);
     return { success: true };
   }

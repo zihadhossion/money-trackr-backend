@@ -1,8 +1,8 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { AuthUser } from './auth.service';
+import { AuthUserDto } from './dto';
 
 export const CurrentUser = createParamDecorator(
-  (data: unknown, ctx: ExecutionContext): AuthUser => {
+  (data: unknown, ctx: ExecutionContext): AuthUserDto => {
     const request = ctx.switchToHttp().getRequest();
     return request.user;
   },

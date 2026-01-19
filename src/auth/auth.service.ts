@@ -3,13 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { verifyFirebaseToken } from '../config/firebase.config';
 import { UsersService } from '../users/users.service';
 import * as admin from 'firebase-admin';
-
-export interface AuthUser {
-  uid: string;
-  email: string;
-  displayName: string;
-  photoURL: string;
-}
+import { AuthUserDto } from './dto';
 
 @Injectable()
 export class AuthService {
@@ -27,7 +21,7 @@ export class AuthService {
     }
   }
 
-  async loginWithGoogle(idToken: string): Promise<{ user: AuthUser; accessToken: string; refreshToken: string }> {
+  async loginWithGoogle(idToken: string): Promise<{ user: AuthUserDto; accessToken: string; refreshToken: string }> {
     const decodedToken = await this.verifyToken(idToken);  
 
     // Find or create user in database
@@ -42,7 +36,7 @@ export class AuthService {
       });
     }
 
-    const authUser: AuthUser = {
+    const authUser: AuthUserDto = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
@@ -59,17 +53,17 @@ export class AuthService {
     };
   }
 
-  async generateAccessToken(user: AuthUser): Promise<string> {
+  async generateAccessToken(user: AuthUserDto): Promise<string> {
     const payload = { sub: user.uid, email: user.email, type: 'access' };
     return this.jwtService.signAsync(payload, { expiresIn: '15m' });
   }
 
-  async generateRefreshToken(user: AuthUser): Promise<string> {
+  async generateRefreshToken(user: AuthUserDto): Promise<string> {
     const payload = { sub: user.uid, email: user.email, type: 'refresh' };
     return this.jwtService.signAsync(payload, { expiresIn: '7d' });
   }
 
-  async verifyAccessToken(token: string): Promise<AuthUser> {
+  async verifyAccessToken(token: string): Promise<AuthUserDto> {
     try {
       const payload = await this.jwtService.verifyAsync(token);
       if (payload.type !== 'access') {
@@ -90,7 +84,7 @@ export class AuthService {
     }
   }
 
-  async verifyRefreshToken(token: string): Promise<AuthUser> {
+  async verifyRefreshToken(token: string): Promise<AuthUserDto> {
     try {
       const payload = await this.jwtService.verifyAsync(token);
       if (payload.type !== 'refresh') {
@@ -111,7 +105,7 @@ export class AuthService {
     }
   }
 
-  async verifySession(sessionToken: string): Promise<AuthUser | null> {
+  async verifySession(sessionToken: string): Promise<AuthUserDto | null> {
     try {
       const decodedToken = await this.verifyToken(sessionToken);
       const user = await this.usersService.findByUid(decodedToken.uid);

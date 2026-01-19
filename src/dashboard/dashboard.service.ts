@@ -4,25 +4,7 @@ import { ExpensesService } from '../expenses/expenses.service';
 import { UsersService } from '../users/users.service';
 import { LendingService } from '../lending/lending.service';
 
-export interface MonthlyOverview {
-  totalIncome: number;
-  totalExpenses: number;
-  balance: number;
-  budgetUsed: number;
-  budgetLimit: number;
-}
-
-export interface CategoryBreakdown {
-  category: string;
-  total: number;
-  percentage: number;
-}
-
-export interface MonthlyTrend {
-  month: string;
-  income: number;
-  expenses: number;
-}
+import { CategoryBreakdownDto, MonthlyOverviewDto, MonthlyTrendDto } from './dto';
 
 @Injectable()
 export class DashboardService {
@@ -33,7 +15,7 @@ export class DashboardService {
     private readonly lendingService: LendingService,
   ) {}
 
-  async getMonthlyOverview(userId: string, year: number, month: number): Promise<MonthlyOverview> {
+  async getMonthlyOverview(userId: string, year: number, month: number): Promise<MonthlyOverviewDto> {
     const now = new Date();
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth();
@@ -69,7 +51,7 @@ export class DashboardService {
     };
   }
 
-  async getExpensesByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdown[]> {
+  async getExpensesByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdownDto[]> {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
@@ -83,7 +65,7 @@ export class DashboardService {
     }));
   }
 
-  async getIncomeByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdown[]> {
+  async getIncomeByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdownDto[]> {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
@@ -97,8 +79,8 @@ export class DashboardService {
     }));
   }
 
-  async getMonthlyTrends(userId: string, year: number): Promise<MonthlyTrend[]> {
-    const trends: MonthlyTrend[] = [];
+  async getMonthlyTrends(userId: string, year: number): Promise<MonthlyTrendDto[]> {
+    const trends: MonthlyTrendDto[] = [];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     for (let month = 1; month <= 12; month++) {

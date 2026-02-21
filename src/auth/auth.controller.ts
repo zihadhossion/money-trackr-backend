@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Res, Get, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body, Res, Get, Req, UnauthorizedException, HttpCode } from '@nestjs/common';
 import { Response, Request } from 'express';
 
 import { AuthService } from './auth.service';
@@ -10,6 +10,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('login')
+  @HttpCode(200)
   async login(@Body() loginDto: LoginDto, @Res() res: Response) {
     const { accessToken: googleAccessToken } = loginDto as any;  
 
@@ -47,6 +48,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @HttpCode(200)
   async logout(@Res() res: Response) {
     const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
     const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
@@ -65,6 +67,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @HttpCode(200)
   async refresh(@Req() req: Request, @Res() res: Response) {
     const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
     const refreshToken = req.cookies?.[refreshTokenName];
@@ -97,7 +100,6 @@ export class AuthController {
 
     return res.json({
       success: true,
-      user,
     });
   }
 

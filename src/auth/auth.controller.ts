@@ -24,47 +24,76 @@ export class AuthController {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
-      maxAge: 15 * 60 * 1000, // 15 minutes (matches access token expiry)
+      maxAge: parseInt(process.env.JWT_ACCESS_EXPIRES_IN || '900000', 10), // matches access token expiry in ms
       path: '/',
     };
 
-    res.cookie('access_token', accessToken, cookieOptions);
+    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+    const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
+
+    res.cookie(accessTokenName, accessToken, cookieOptions);
+
+    const refreshCookieOptions = {
+      ...cookieOptions,
+      maxAge: parseInt(process.env.JWT_REFRESH_EXPIRES_IN || '604800000', 10),
+    };
+
+    res.cookie(refreshTokenName, refreshToken, refreshCookieOptions);
 
     return res.json({
       success: true,
       user,
-      refreshToken, // Refresh token returned in body as requested
     });
   }
 
   @Post('logout')
   async logout(@Res() res: Response) {
-    res.clearCookie('access_token', {
+    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+    const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
+
+    const clearCookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
       path: '/',
-    });
+    };
+
+    res.clearCookie(accessTokenName, clearCookieOptions);
+    res.clearCookie(refreshTokenName, clearCookieOptions);
 
     return res.json({ success: true });
   }
 
   @Post('refresh')
-  async refresh(@Body() refreshDto: RefreshDto, @Res() res: Response) {
-    const { refreshToken } = refreshDto;
+  async refresh(@Req() req: Request, @Res() res: Response) {
+    const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
+    const refreshToken = req.cookies?.[refreshTokenName];
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('No refresh token provided');
+    }
     
     const user = await this.authService.verifyRefreshToken(refreshToken);
     const newAccessToken = await this.authService.generateAccessToken(user);
+    const newRefreshToken = await this.authService.generateRefreshToken(user);
 
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' as const : 'lax' as const,
-      maxAge: 15 * 60 * 1000, // 15 minutes
+      maxAge: parseInt(process.env.JWT_ACCESS_EXPIRES_IN || '900000', 10), // matches access token expiry in ms
       path: '/',
     };
 
-    res.cookie('access_token', newAccessToken, cookieOptions);
+    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+    res.cookie(accessTokenName, newAccessToken, cookieOptions);
+
+    const refreshCookieOptions = {
+      ...cookieOptions,
+      maxAge: parseInt(process.env.JWT_REFRESH_EXPIRES_IN || '604800000', 10),
+    };
+
+    res.cookie(refreshTokenName, newRefreshToken, refreshCookieOptions);
 
     return res.json({
       success: true,
@@ -74,7 +103,8 @@ export class AuthController {
 
   @Get('verify')
   async verify(@Req() req: Request) {
-    const accessToken = req.cookies?.access_token;
+    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+    const accessToken = req.cookies?.[accessTokenName];
 
     if (!accessToken) {
       throw new UnauthorizedException('No access token');
@@ -86,7 +116,8 @@ export class AuthController {
 
   @Get('me')
   async getCurrentUser(@Req() req: Request) {
-    const accessToken = req.cookies?.access_token;
+    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+    const accessToken = req.cookies?.[accessTokenName];
 
     if (!accessToken) {
       throw new UnauthorizedException('Not authenticated');

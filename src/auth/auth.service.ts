@@ -64,12 +64,14 @@ export class AuthService {
 
   async generateAccessToken(user: AuthUserDto): Promise<string> {
     const payload = { sub: user.uid, email: user.email, type: 'access' };
-    return this.jwtService.signAsync(payload, { expiresIn: '15m' });
+    const expiresIn = process.env.JWT_ACCESS_EXPIRES_IN || '900000'; // 15 minutes in ms
+    return this.jwtService.signAsync(payload, { expiresIn: expiresIn as any });
   }
 
   async generateRefreshToken(user: AuthUserDto): Promise<string> {
     const payload = { sub: user.uid, email: user.email, type: 'refresh' };
-    return this.jwtService.signAsync(payload, { expiresIn: '7d' });
+    const expiresIn = process.env.JWT_REFRESH_EXPIRES_IN || '604800000'; // 7 days in ms
+    return this.jwtService.signAsync(payload, { expiresIn: expiresIn as any });
   }
 
   async verifyAccessToken(token: string): Promise<AuthUserDto> {

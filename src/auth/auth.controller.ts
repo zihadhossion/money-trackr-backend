@@ -11,13 +11,13 @@ export class AuthController {
 
   @Post('login')
   async login(@Body() loginDto: LoginDto, @Res() res: Response) {
-    const { idToken } = loginDto;  
+    const { accessToken: googleAccessToken } = loginDto as any;  
 
-    if (!idToken) {
-      throw new UnauthorizedException('ID token is required');
+    if (!googleAccessToken) {
+      throw new UnauthorizedException('Access token is required');
     }
 
-    const { user, accessToken, refreshToken } = await this.authService.loginWithGoogle(idToken);
+    const { user, accessToken, refreshToken } = await this.authService.loginWithGoogle(googleAccessToken);
 
     // Set HTTP-only cookie with the access token
     const cookieOptions = {

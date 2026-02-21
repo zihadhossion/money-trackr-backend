@@ -29,6 +29,10 @@ export class UsersService {
     return this.userModel.findOne({ uid }).exec();
   }
 
+  async findByEmail(email: string): Promise<UserDocument | null> {
+    return this.userModel.findOne({ email }).exec();
+  }
+
   async updateSettings(uid: string, settings: UpdateSettingsDto): Promise<UserDocument | null> {
     const updateQuery: Record<string, any> = {};
     if (settings.currency !== undefined) updateQuery['settings.currency'] = settings.currency;

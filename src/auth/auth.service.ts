@@ -1,38 +1,47 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { verifyFirebaseToken } from '../config/firebase.config';
 import { UsersService } from '../users/users.service';
-import * as admin from 'firebase-admin';
 import { AuthUserDto } from './dto';
+import { OAuth2Client } from 'google-auth-library';
 
 @Injectable()
 export class AuthService {
+  private googleClient: OAuth2Client;
+
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) {
+    this.googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  }
 
-  async verifyToken(idToken: string): Promise<admin.auth.DecodedIdToken> {
+  async verifyToken(googleAccessToken: string): Promise<any> {
     try {
-      const decodedToken = await verifyFirebaseToken(idToken);
-      return decodedToken;
+      this.googleClient.setCredentials({ access_token: googleAccessToken });
+      const response = await this.googleClient.request({ url: 'https://www.googleapis.com/oauth2/v3/userinfo' });
+      return response.data;
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired token');
+      throw new UnauthorizedException('Invalid or expired Google access token');
     }
   }
 
-  async loginWithGoogle(idToken: string): Promise<{ user: AuthUserDto; accessToken: string; refreshToken: string }> {
-    const decodedToken = await this.verifyToken(idToken);  
+  async loginWithGoogle(googleAccessToken: string): Promise<{ user: AuthUserDto; accessToken: string; refreshToken: string }> {
+    const userInfo: any = await this.verifyToken(googleAccessToken);  
 
-    // Find or create user in database
-    let user = await this.usersService.findByUid(decodedToken.uid);
+    // Use user's email to see if they exist (in case Google sub is different from old Firebase uid)
+    let user = userInfo.email ? await this.usersService.findByEmail?.(userInfo.email) : null;
+    
+    // If findByEmail doesn't exist or didn't find, fallback to finding by uid (sub)
+    if (!user) {
+      user = await this.usersService.findByUid(userInfo.sub);
+    }
 
     if (!user) {
       user = await this.usersService.create({
-        uid: decodedToken.uid,
-        email: decodedToken.email || '',
-        displayName: decodedToken.name || '',
-        photoURL: decodedToken.picture || '',
+        uid: userInfo.sub,
+        email: userInfo.email || '',
+        displayName: userInfo.name || '',
+        photoURL: userInfo.picture || '',
       });
     }
 
@@ -107,8 +116,11 @@ export class AuthService {
 
   async verifySession(sessionToken: string): Promise<AuthUserDto | null> {
     try {
-      const decodedToken = await this.verifyToken(sessionToken);
-      const user = await this.usersService.findByUid(decodedToken.uid);
+      const userInfo: any = await this.verifyToken(sessionToken);
+      let user = userInfo.email ? await this.usersService.findByEmail?.(userInfo.email) : null;
+      if (!user) {
+        user = await this.usersService.findByUid(userInfo.sub);
+      }
       
       if (!user) {
         return null;

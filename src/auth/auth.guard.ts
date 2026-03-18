@@ -13,7 +13,10 @@ export class AuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
-    const accessToken = request.cookies?.[accessTokenName];
+    const cookieToken = request.cookies?.[accessTokenName];
+    const authHeader = request.headers?.authorization;
+    const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+    const accessToken = cookieToken ?? headerToken;
 
     if (!accessToken) {
       throw new UnauthorizedException('No access token provided');

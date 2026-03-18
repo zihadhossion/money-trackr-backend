@@ -44,6 +44,8 @@ export class AuthController {
     return res.json({
       success: true,
       user,
+      accessToken,
+      refreshToken,
     });
   }
 
@@ -68,9 +70,9 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(200)
-  async refresh(@Req() req: Request, @Res() res: Response) {
+  async refresh(@Req() req: Request, @Res() res: Response, @Body() body?: any) {
     const refreshTokenName = process.env.REFRESH_TOKEN_NAME || 'refresh_token';
-    const refreshToken = req.cookies?.[refreshTokenName];
+    const refreshToken = req.cookies?.[refreshTokenName] ?? body?.refreshToken;
 
     if (!refreshToken) {
       throw new UnauthorizedException('No refresh token provided');
@@ -100,13 +102,17 @@ export class AuthController {
 
     return res.json({
       success: true,
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
     });
   }
 
   @Get('verify')
   async verify(@Req() req: Request) {
     const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
-    const accessToken = req.cookies?.[accessTokenName];
+    const cookieToken = req.cookies?.[accessTokenName];
+    const authHeader = req.headers?.authorization;
+    const accessToken = cookieToken ?? (authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined);
 
     if (!accessToken) {
       throw new UnauthorizedException('No access token');
@@ -119,7 +125,9 @@ export class AuthController {
   @Get('me')
   async getCurrentUser(@Req() req: Request) {
     const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
-    const accessToken = req.cookies?.[accessTokenName];
+    const cookieToken = req.cookies?.[accessTokenName];
+    const authHeader = req.headers?.authorization;
+    const accessToken = cookieToken ?? (authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined);
 
     if (!accessToken) {
       throw new UnauthorizedException('Not authenticated');

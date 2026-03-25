@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Category, CategoryDocument } from './schemas/category.schema';
 import { CreateCategoryDto } from './dto';
+import { I18nService, I18nContext } from 'nestjs-i18n';
 
 // Default categories
 const DEFAULT_EXPENSE_CATEGORIES = [
@@ -26,7 +27,14 @@ const DEFAULT_INCOME_CATEGORIES = [
 
 @Injectable()
 export class CategoriesService {
-  constructor(@InjectModel(Category.name) private categoryModel: Model<CategoryDocument>) {}
+  constructor(
+    @InjectModel(Category.name) private categoryModel: Model<CategoryDocument>,
+    private readonly i18n: I18nService,
+  ) {}
+
+  private get lang(): string {
+    return I18nContext.current()?.lang ?? 'en';
+  }
 
   async initializeDefaultCategories(userId: string): Promise<void> {
     const existingCategories = await this.categoryModel.findOne({ userId }).exec();
@@ -72,7 +80,7 @@ export class CategoriesService {
   async findOne(userId: string, id: string): Promise<CategoryDocument> {
     const category = await this.categoryModel.findOne({ _id: id, userId }).exec();
     if (!category) {
-      throw new NotFoundException('Category not found');
+      throw new NotFoundException(this.i18n.t('categories.not_found', { lang: this.lang }));
     }
     return category;
   }
@@ -85,7 +93,7 @@ export class CategoriesService {
     ).exec();
 
     if (!category) {
-      throw new NotFoundException('Category not found or cannot be modified');
+      throw new NotFoundException(this.i18n.t('categories.not_found_or_cannot_modify', { lang: this.lang }));
     }
     return category;
   }
@@ -93,7 +101,7 @@ export class CategoriesService {
   async remove(userId: string, id: string): Promise<void> {
     const result = await this.categoryModel.deleteOne({ _id: id, userId, isDefault: false }).exec();
     if (result.deletedCount === 0) {
-      throw new NotFoundException('Category not found or cannot be deleted');
+      throw new NotFoundException(this.i18n.t('categories.not_found_or_cannot_delete', { lang: this.lang }));
     }
   }
 }

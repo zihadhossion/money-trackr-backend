@@ -1,0 +1,5 @@
+{
+  "not_found": "ধারের রেকর্ড পাওয়া যায়নি",
+  "repayment_must_be_positive": "পরিশোধের পরিমাণ ০ এর বেশি হতে হবে",
+  "repayment_exceeds_remaining": "পরিশোধের পরিমাণ (BDT {amount}) অবশিষ্ট পরিমাণ (BDT {remaining}) ছাড়িয়ে যাচ্ছে"
+}

@@ -1,0 +1,5 @@
+{
+  "not_found": "Lending record not found",
+  "repayment_must_be_positive": "Repayment amount must be greater than 0",
+  "repayment_exceeds_remaining": "Repayment amount (BDT {amount}) cannot exceed remaining amount (BDT {remaining})"
+}

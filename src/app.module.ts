@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { I18nModule, AcceptLanguageResolver } from 'nestjs-i18n';
+import * as path from 'path';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { IncomeModule } from './income/income.module';
@@ -18,6 +20,14 @@ import { LendingModule } from './lending/lending.module';
     MongooseModule.forRoot(process.env.MONGODB_URI || 'mongodb://localhost:27017/money-trackr', {
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 10000,
+    }),
+    I18nModule.forRoot({
+      fallbackLanguage: 'en',
+      loaderOptions: {
+        path: path.join(__dirname, '/i18n/'),
+        watch: true,
+      },
+      resolvers: [AcceptLanguageResolver],
     }),
     AuthModule,
     UsersModule,

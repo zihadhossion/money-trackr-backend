@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { AuthUserDto } from './dto';
 import { OAuth2Client } from 'google-auth-library';
+import { I18nService, I18nContext } from 'nestjs-i18n';
 
 @Injectable()
 export class AuthService {
@@ -11,8 +12,13 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly i18n: I18nService,
   ) {
     this.googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  }
+
+  private get lang(): string {
+    return I18nContext.current()?.lang ?? 'en';
   }
 
   async verifyToken(googleAccessToken: string): Promise<any> {
@@ -21,7 +27,7 @@ export class AuthService {
       const response = await this.googleClient.request({ url: 'https://www.googleapis.com/oauth2/v3/userinfo' });
       return response.data;
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired Google access token');
+      throw new UnauthorizedException(this.i18n.t('auth.invalid_google_token', { lang: this.lang }));
     }
   }
 
@@ -78,11 +84,11 @@ export class AuthService {
     try {
       const payload = await this.jwtService.verifyAsync(token);
       if (payload.type !== 'access') {
-        throw new UnauthorizedException('Invalid token type');
+        throw new UnauthorizedException(this.i18n.t('auth.invalid_token_type', { lang: this.lang }));
       }
       const user = await this.usersService.findByUid(payload.sub);
       if (!user) {
-        throw new UnauthorizedException('User not found');
+        throw new UnauthorizedException(this.i18n.t('auth.user_not_found', { lang: this.lang }));
       }
       return {
         uid: user.uid,
@@ -91,7 +97,7 @@ export class AuthService {
         photoURL: user.photoURL,
       };
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired access token');
+      throw new UnauthorizedException(this.i18n.t('auth.invalid_access_token', { lang: this.lang }));
     }
   }
 
@@ -99,11 +105,11 @@ export class AuthService {
     try {
       const payload = await this.jwtService.verifyAsync(token);
       if (payload.type !== 'refresh') {
-        throw new UnauthorizedException('Invalid token type');
+        throw new UnauthorizedException(this.i18n.t('auth.invalid_token_type', { lang: this.lang }));
       }
       const user = await this.usersService.findByUid(payload.sub);
       if (!user) {
-        throw new UnauthorizedException('User not found');
+        throw new UnauthorizedException(this.i18n.t('auth.user_not_found', { lang: this.lang }));
       }
       return {
         uid: user.uid,
@@ -112,7 +118,7 @@ export class AuthService {
         photoURL: user.photoURL,
       };
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired refresh token');
+      throw new UnauthorizedException(this.i18n.t('auth.invalid_refresh_token', { lang: this.lang }));
     }
   }
 

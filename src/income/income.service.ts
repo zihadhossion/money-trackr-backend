@@ -3,10 +3,18 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Income, IncomeDocument } from './schemas/income.schema';
 import { CreateIncomeDto, UpdateIncomeDto } from './dto';
+import { I18nService, I18nContext } from 'nestjs-i18n';
 
 @Injectable()
 export class IncomeService {
-  constructor(@InjectModel(Income.name) private incomeModel: Model<IncomeDocument>) {}
+  constructor(
+    @InjectModel(Income.name) private incomeModel: Model<IncomeDocument>,
+    private readonly i18n: I18nService,
+  ) {}
+
+  private get lang(): string {
+    return I18nContext.current()?.lang ?? 'en';
+  }
 
   async create(userId: string, createIncomeDto: CreateIncomeDto): Promise<IncomeDocument> {
     const income = new this.incomeModel({
@@ -32,7 +40,7 @@ export class IncomeService {
   async findOne(userId: string, id: string): Promise<IncomeDocument> {
     const income = await this.incomeModel.findOne({ _id: id, userId }).exec();
     if (!income) {
-      throw new NotFoundException('Income not found');
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
     }
     return income;
   }
@@ -50,7 +58,7 @@ export class IncomeService {
     ).exec();
 
     if (!income) {
-      throw new NotFoundException('Income not found');
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
     }
     return income;
   }
@@ -58,7 +66,7 @@ export class IncomeService {
   async remove(userId: string, id: string): Promise<void> {
     const result = await this.incomeModel.deleteOne({ _id: id, userId }).exec();
     if (result.deletedCount === 0) {
-      throw new NotFoundException('Income not found');
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
     }
   }
 

@@ -4,19 +4,18 @@ import {
   ExecutionContext,
   UnauthorizedException,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthService } from '../../auth/auth.service';
+import { extractBearerToken } from '../utils/auth.util';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
+
   constructor(private readonly authService: AuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const accessTokenName = process.env.ACCESS_TOKEN_NAME || 'access_token';
-    const cookieToken = request.cookies?.[accessTokenName];
-    const authHeader = request.headers?.authorization;
-    const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
-    const accessToken = cookieToken ?? headerToken;
+    const accessToken = extractBearerToken(request, this.accessTokenName);
 
     if (!accessToken) {
       throw new UnauthorizedException('No access token provided');

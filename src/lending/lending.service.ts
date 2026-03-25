@@ -3,7 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Lending, LendingDocument } from './schemas/lending.schema';
 import { CreateLendingDto, UpdateLendingDto } from './dto';
-import { I18nService, I18nContext } from 'nestjs-i18n';
+import { I18nService } from 'nestjs-i18n';
+import { getCurrentLang } from '../common/utils/i18n.util';
+import { buildDateRangeQuery } from '../common/utils/query.util';
 
 @Injectable()
 export class LendingService {
@@ -11,10 +13,6 @@ export class LendingService {
     @InjectModel(Lending.name) private lendingModel: Model<LendingDocument>,
     private readonly i18n: I18nService,
   ) {}
-
-  private get lang(): string {
-    return I18nContext.current()?.lang ?? 'en';
-  }
 
   async create(userId: string, createLendingDto: CreateLendingDto): Promise<Lending> {
     const createdLending = new this.lendingModel({
@@ -28,19 +26,13 @@ export class LendingService {
   }
 
   async findAll(userId: string, startDate?: Date, endDate?: Date): Promise<Lending[]> {
-    const query: any = { userId };
-    if (startDate || endDate) {
-      query.date = {};
-      if (startDate) query.date.$gte = startDate;
-      if (endDate) query.date.$lte = endDate;
-    }
-    return this.lendingModel.find(query).sort({ date: -1 }).exec();
+    return this.lendingModel.find(buildDateRangeQuery(userId, startDate, endDate)).sort({ date: -1 }).exec();
   }
 
   async findOne(id: string, userId: string): Promise<Lending> {
     const lending = await this.lendingModel.findOne({ _id: id, userId }).exec();
     if (!lending) {
-      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: getCurrentLang() }));
     }
     return lending;
   }
@@ -58,7 +50,7 @@ export class LendingService {
       .exec();
     
     if (!updatedLending) {
-      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: getCurrentLang() }));
     }
     
     return updatedLending;
@@ -67,7 +59,7 @@ export class LendingService {
   async remove(id: string, userId: string): Promise<void> {
     const result = await this.lendingModel.deleteOne({ _id: id, userId }).exec();
     if (result.deletedCount === 0) {
-      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: getCurrentLang() }));
     }
   }
 
@@ -75,11 +67,11 @@ export class LendingService {
     const lending = await this.findOne(id, userId);
 
     if (amount <= 0) {
-      throw new Error(this.i18n.t('lending.repayment_must_be_positive', { lang: this.lang }));
+      throw new Error(this.i18n.t('lending.repayment_must_be_positive', { lang: getCurrentLang() }));
     }
 
     if (amount > lending.remainingAmount) {
-      throw new Error(this.i18n.t('lending.repayment_exceeds_remaining', { lang: this.lang, args: { amount, remaining: lending.remainingAmount } }));
+      throw new Error(this.i18n.t('lending.repayment_exceeds_remaining', { lang: getCurrentLang(), args: { amount, remaining: lending.remainingAmount } }));
     }
 
     const newRemainingAmount = lending.remainingAmount - amount;
@@ -108,7 +100,7 @@ export class LendingService {
       .exec();
 
     if (!updatedLending) {
-      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('lending.not_found', { lang: getCurrentLang() }));
     }
 
     return updatedLending;

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { appConfig } from './config/app.config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { I18nModule, AcceptLanguageResolver } from 'nestjs-i18n';
 import * as path from 'path';
@@ -16,6 +17,7 @@ import { LendingModule } from './lending/lending.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      load: [appConfig],
     }),
     MongooseModule.forRoot(process.env.MONGODB_URI || 'mongodb://localhost:27017/money-trackr', {
       serverSelectionTimeoutMS: 5000,

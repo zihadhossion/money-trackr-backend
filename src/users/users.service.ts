@@ -2,18 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User, UserDocument } from './schemas/user.schema';
+import { UpdateSettingsDto } from './dto/update-settings.dto';
 
 interface CreateUserDto {
   uid: string;
   email: string;
   displayName: string;
   photoURL: string;
-}
-
-interface UpdateSettingsDto {
-  currency?: string;
-  theme?: string;
-  monthlyBudget?: number;
 }
 
 @Injectable()

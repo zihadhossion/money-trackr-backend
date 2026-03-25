@@ -3,7 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { AuthUserDto } from './dto';
 import { OAuth2Client } from 'google-auth-library';
-import { I18nService, I18nContext } from 'nestjs-i18n';
+import { I18nService } from 'nestjs-i18n';
+import { getCurrentLang } from '../common/utils/i18n.util';
 
 @Injectable()
 export class AuthService {
@@ -17,17 +18,13 @@ export class AuthService {
     this.googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
   }
 
-  private get lang(): string {
-    return I18nContext.current()?.lang ?? 'en';
-  }
-
   async verifyToken(googleAccessToken: string): Promise<any> {
     try {
       this.googleClient.setCredentials({ access_token: googleAccessToken });
       const response = await this.googleClient.request({ url: 'https://www.googleapis.com/oauth2/v3/userinfo' });
       return response.data;
     } catch (error) {
-      throw new UnauthorizedException(this.i18n.t('auth.invalid_google_token', { lang: this.lang }));
+      throw new UnauthorizedException(this.i18n.t('auth.invalid_google_token', { lang: getCurrentLang() }));
     }
   }
 
@@ -51,12 +48,7 @@ export class AuthService {
       });
     }
 
-    const authUser: AuthUserDto = {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-    };
+    const authUser = this.toAuthUserDto(user);
 
     const accessToken = await this.generateAccessToken(authUser);
     const refreshToken = await this.generateRefreshToken(authUser);
@@ -81,45 +73,11 @@ export class AuthService {
   }
 
   async verifyAccessToken(token: string): Promise<AuthUserDto> {
-    try {
-      const payload = await this.jwtService.verifyAsync(token);
-      if (payload.type !== 'access') {
-        throw new UnauthorizedException(this.i18n.t('auth.invalid_token_type', { lang: this.lang }));
-      }
-      const user = await this.usersService.findByUid(payload.sub);
-      if (!user) {
-        throw new UnauthorizedException(this.i18n.t('auth.user_not_found', { lang: this.lang }));
-      }
-      return {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-      };
-    } catch (error) {
-      throw new UnauthorizedException(this.i18n.t('auth.invalid_access_token', { lang: this.lang }));
-    }
+    return this.verifyJwtToken(token, 'access', 'auth.invalid_access_token');
   }
 
   async verifyRefreshToken(token: string): Promise<AuthUserDto> {
-    try {
-      const payload = await this.jwtService.verifyAsync(token);
-      if (payload.type !== 'refresh') {
-        throw new UnauthorizedException(this.i18n.t('auth.invalid_token_type', { lang: this.lang }));
-      }
-      const user = await this.usersService.findByUid(payload.sub);
-      if (!user) {
-        throw new UnauthorizedException(this.i18n.t('auth.user_not_found', { lang: this.lang }));
-      }
-      return {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-      };
-    } catch (error) {
-      throw new UnauthorizedException(this.i18n.t('auth.invalid_refresh_token', { lang: this.lang }));
-    }
+    return this.verifyJwtToken(token, 'refresh', 'auth.invalid_refresh_token');
   }
 
   async verifySession(sessionToken: string): Promise<AuthUserDto | null> {
@@ -129,19 +87,29 @@ export class AuthService {
       if (!user) {
         user = await this.usersService.findByUid(userInfo.sub);
       }
-      
-      if (!user) {
-        return null;
-      }
-
-      return {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-      };
+      return user ? this.toAuthUserDto(user) : null;
     } catch {
       return null;
     }
+  }
+
+  private async verifyJwtToken(token: string, expectedType: 'access' | 'refresh', invalidTokenKey: string): Promise<AuthUserDto> {
+    try {
+      const payload = await this.jwtService.verifyAsync(token);
+      if (payload.type !== expectedType) {
+        throw new UnauthorizedException(this.i18n.t('auth.invalid_token_type', { lang: getCurrentLang() }));
+      }
+      const user = await this.usersService.findByUid(payload.sub);
+      if (!user) {
+        throw new UnauthorizedException(this.i18n.t('auth.user_not_found', { lang: getCurrentLang() }));
+      }
+      return this.toAuthUserDto(user);
+    } catch (error) {
+      throw new UnauthorizedException(this.i18n.t(invalidTokenKey, { lang: getCurrentLang() }));
+    }
+  }
+
+  private toAuthUserDto(user: { uid: string; email: string; displayName: string; photoURL: string }): AuthUserDto {
+    return { uid: user.uid, email: user.email, displayName: user.displayName, photoURL: user.photoURL };
   }
 }

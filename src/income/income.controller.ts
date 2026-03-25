@@ -11,8 +11,9 @@ import {
 } from '@nestjs/common';
 import { IncomeService } from './income.service';
 import { CreateIncomeDto, UpdateIncomeDto } from './dto';
-import { AuthGuard } from '../auth/auth.guard';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { parseDateParam } from '../common/utils/query.util';
+import { AuthGuard } from '../common/guards/auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUserDto } from '../auth/dto';
 
 @Controller('income')
@@ -32,8 +33,8 @@ export class IncomeController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    const start = startDate ? new Date(startDate) : undefined;
-    const end = endDate ? new Date(endDate) : undefined;
+    const start = parseDateParam(startDate);
+    const end = parseDateParam(endDate);
     const incomes = await this.incomeService.findAll(user.uid, start, end);
     return { incomes };
   }

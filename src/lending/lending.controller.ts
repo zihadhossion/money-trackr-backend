@@ -1,8 +1,9 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { LendingService } from './lending.service';
 import { CreateLendingDto, UpdateLendingDto } from './dto';
-import { AuthGuard as JwtAuthGuard } from '../auth/auth.guard';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { parseDateParam } from '../common/utils/query.util';
+import { AuthGuard as JwtAuthGuard } from '../common/guards/auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUserDto } from '../auth/dto';
 
 @Controller('lending')
@@ -21,8 +22,8 @@ export class LendingController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
-    const start = startDate ? new Date(startDate) : undefined;
-    const end = endDate ? new Date(endDate) : undefined;
+    const start = parseDateParam(startDate);
+    const end = parseDateParam(endDate);
     return this.lendingService.findAll(user.uid, start, end);
   }
 

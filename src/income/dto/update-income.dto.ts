@@ -1,24 +1,4 @@
-import { IsNumber, IsString, IsDateString, IsOptional, Min } from 'class-validator';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateIncomeDto } from './create-income.dto';
 
-export class UpdateIncomeDto {
-  @IsNumber()
-  @Min(0)
-  @IsOptional()
-  amount?: number;
-
-  @IsString()
-  @IsOptional()
-  category?: string;
-
-  @IsString()
-  @IsOptional()
-  source?: string;
-
-  @IsDateString()
-  @IsOptional()
-  date?: string;
-
-  @IsString()
-  @IsOptional()
-  notes?: string;
-}
+export class UpdateIncomeDto extends PartialType(CreateIncomeDto) {}

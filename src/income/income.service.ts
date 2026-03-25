@@ -3,7 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Income, IncomeDocument } from './schemas/income.schema';
 import { CreateIncomeDto, UpdateIncomeDto } from './dto';
-import { I18nService, I18nContext } from 'nestjs-i18n';
+import { I18nService } from 'nestjs-i18n';
+import { getCurrentLang } from '../common/utils/i18n.util';
+import { buildDateRangeQuery } from '../common/utils/query.util';
 
 @Injectable()
 export class IncomeService {
@@ -11,10 +13,6 @@ export class IncomeService {
     @InjectModel(Income.name) private incomeModel: Model<IncomeDocument>,
     private readonly i18n: I18nService,
   ) {}
-
-  private get lang(): string {
-    return I18nContext.current()?.lang ?? 'en';
-  }
 
   async create(userId: string, createIncomeDto: CreateIncomeDto): Promise<IncomeDocument> {
     const income = new this.incomeModel({
@@ -26,21 +24,13 @@ export class IncomeService {
   }
 
   async findAll(userId: string, startDate?: Date, endDate?: Date): Promise<IncomeDocument[]> {
-    const query: any = { userId };
-
-    if (startDate || endDate) {
-      query.date = {};
-      if (startDate) query.date.$gte = startDate;
-      if (endDate) query.date.$lte = endDate;
-    }
-
-    return this.incomeModel.find(query).sort({ date: -1 }).exec();
+    return this.incomeModel.find(buildDateRangeQuery(userId, startDate, endDate)).sort({ date: -1 }).exec();
   }
 
   async findOne(userId: string, id: string): Promise<IncomeDocument> {
     const income = await this.incomeModel.findOne({ _id: id, userId }).exec();
     if (!income) {
-      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: getCurrentLang() }));
     }
     return income;
   }
@@ -58,7 +48,7 @@ export class IncomeService {
     ).exec();
 
     if (!income) {
-      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: getCurrentLang() }));
     }
     return income;
   }
@@ -66,20 +56,13 @@ export class IncomeService {
   async remove(userId: string, id: string): Promise<void> {
     const result = await this.incomeModel.deleteOne({ _id: id, userId }).exec();
     if (result.deletedCount === 0) {
-      throw new NotFoundException(this.i18n.t('income.not_found', { lang: this.lang }));
+      throw new NotFoundException(this.i18n.t('income.not_found', { lang: getCurrentLang() }));
     }
   }
 
   async getTotalByDateRange(userId: string, startDate?: Date, endDate?: Date): Promise<number> {
-    const match: any = { userId };
-    if (startDate || endDate) {
-      match.date = {};
-      if (startDate) match.date.$gte = startDate;
-      if (endDate) match.date.$lte = endDate;
-    }
-
     const result = await this.incomeModel.aggregate([
-      { $match: match },
+      { $match: buildDateRangeQuery(userId, startDate, endDate) },
       {
         $group: {
           _id: null,
@@ -92,15 +75,8 @@ export class IncomeService {
   }
 
   async getByCategory(userId: string, startDate?: Date, endDate?: Date): Promise<{ category: string; total: number }[]> {
-    const match: any = { userId };
-    if (startDate || endDate) {
-      match.date = {};
-      if (startDate) match.date.$gte = startDate;
-      if (endDate) match.date.$lte = endDate;
-    }
-
     return this.incomeModel.aggregate([
-      { $match: match },
+      { $match: buildDateRangeQuery(userId, startDate, endDate) },
       {
         $group: {
           _id: '$category',

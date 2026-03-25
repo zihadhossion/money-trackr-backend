@@ -52,26 +52,23 @@ export class DashboardService {
   }
 
   async getExpensesByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdownDto[]> {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59);
-
-    const categories = await this.expensesService.getByCategory(userId, startDate, endDate);
-    const total = categories.reduce((sum, cat) => sum + cat.total, 0);
-
-    return categories.map(cat => ({
-      category: cat.category,
-      total: cat.total,
-      percentage: total > 0 ? (cat.total / total) * 100 : 0,
-    }));
+    return this.getCategoryBreakdown(this.expensesService, userId, year, month);
   }
 
   async getIncomeByCategory(userId: string, year: number, month: number): Promise<CategoryBreakdownDto[]> {
+    return this.getCategoryBreakdown(this.incomeService, userId, year, month);
+  }
+
+  private async getCategoryBreakdown(
+    service: { getByCategory(userId: string, start: Date, end: Date): Promise<{ category: string; total: number }[]> },
+    userId: string,
+    year: number,
+    month: number,
+  ): Promise<CategoryBreakdownDto[]> {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
-
-    const categories = await this.incomeService.getByCategory(userId, startDate, endDate);
+    const categories = await service.getByCategory(userId, startDate, endDate);
     const total = categories.reduce((sum, cat) => sum + cat.total, 0);
-
     return categories.map(cat => ({
       category: cat.category,
       total: cat.total,

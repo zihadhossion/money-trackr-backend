@@ -11,8 +11,9 @@ import {
 } from '@nestjs/common';
 import { ExpensesService } from './expenses.service';
 import { CreateExpenseDto, UpdateExpenseDto } from './dto';
-import { AuthGuard } from '../auth/auth.guard';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { parseDateParam } from '../common/utils/query.util';
+import { AuthGuard } from '../common/guards/auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthUserDto } from '../auth/dto';
 
 @Controller('expenses')
@@ -33,8 +34,8 @@ export class ExpensesController {
     @Query('endDate') endDate?: string,
     @Query('category') category?: string,
   ) {
-    const start = startDate ? new Date(startDate) : undefined;
-    const end = endDate ? new Date(endDate) : undefined;
+    const start = parseDateParam(startDate);
+    const end = parseDateParam(endDate);
     const expenses = await this.expensesService.findAll(user.uid, start, end, category);
     return { expenses };
   }

@@ -33,11 +33,20 @@ export class ExpensesController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('category') category?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     const start = parseDateParam(startDate);
     const end = parseDateParam(endDate);
-    const expenses = await this.expensesService.findAll(user.uid, start, end, category);
-    return { expenses };
+    const result = await this.expensesService.findAll(
+      user.uid,
+      start,
+      end,
+      category,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 10,
+    );
+    return result;
   }
 
   @Get(':id')

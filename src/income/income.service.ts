@@ -23,8 +23,20 @@ export class IncomeService {
     return income.save();
   }
 
-  async findAll(userId: string, startDate?: Date, endDate?: Date): Promise<IncomeDocument[]> {
-    return this.incomeModel.find(buildDateRangeQuery(userId, startDate, endDate)).sort({ date: -1 }).exec();
+  async findAll(
+    userId: string,
+    startDate?: Date,
+    endDate?: Date,
+    page = 1,
+    limit = 10,
+  ): Promise<{ incomes: IncomeDocument[]; total: number; page: number; totalPages: number }> {
+    const query = buildDateRangeQuery(userId, startDate, endDate);
+    const skip = (page - 1) * limit;
+    const [incomes, total] = await Promise.all([
+      this.incomeModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
+      this.incomeModel.countDocuments(query).exec(),
+    ]);
+    return { incomes, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(userId: string, id: string): Promise<IncomeDocument> {

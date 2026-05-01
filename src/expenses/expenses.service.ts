@@ -28,10 +28,19 @@ export class ExpensesService {
     startDate?: Date,
     endDate?: Date,
     category?: string,
-  ): Promise<ExpenseDocument[]> {
+    page = 1,
+    limit = 10,
+  ): Promise<{ expenses: ExpenseDocument[]; total: number; page: number; totalPages: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
     if (category) query.category = category;
-    return this.expenseModel.find(query).sort({ date: -1 }).exec();
+    const skip = (page - 1) * limit;
+    
+    const [expenses, total] = await Promise.all([
+      this.expenseModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
+      this.expenseModel.countDocuments(query).exec(),
+    ]);
+    
+    return { expenses, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(userId: string, id: string): Promise<ExpenseDocument> {

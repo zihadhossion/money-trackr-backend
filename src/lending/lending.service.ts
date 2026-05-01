@@ -25,8 +25,20 @@ export class LendingService {
     return createdLending.save();
   }
 
-  async findAll(userId: string, startDate?: Date, endDate?: Date): Promise<Lending[]> {
-    return this.lendingModel.find(buildDateRangeQuery(userId, startDate, endDate)).sort({ date: -1 }).exec();
+  async findAll(
+    userId: string,
+    startDate?: Date,
+    endDate?: Date,
+    page = 1,
+    limit = 10,
+  ): Promise<{ lendings: Lending[]; total: number; page: number; totalPages: number }> {
+    const query = buildDateRangeQuery(userId, startDate, endDate);
+    const skip = (page - 1) * limit;
+    const [lendings, total] = await Promise.all([
+      this.lendingModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
+      this.lendingModel.countDocuments(query).exec(),
+    ]);
+    return { lendings, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: string, userId: string): Promise<Lending> {
@@ -107,7 +119,7 @@ export class LendingService {
   }
 
   async getSummary(userId: string) {
-    const lendings = await this.findAll(userId);
+    const lendings = await this.lendingModel.find({ userId }).exec();
     const summary = lendings.reduce(
       (acc, curr) => {
         if (curr.type === 'LENT') {

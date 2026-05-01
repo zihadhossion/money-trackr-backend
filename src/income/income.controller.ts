@@ -32,11 +32,19 @@ export class IncomeController {
     @CurrentUser() user: AuthUserDto,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     const start = parseDateParam(startDate);
     const end = parseDateParam(endDate);
-    const incomes = await this.incomeService.findAll(user.uid, start, end);
-    return { incomes };
+    const result = await this.incomeService.findAll(
+      user.uid,
+      start,
+      end,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 10,
+    );
+    return result;
   }
 
   @Get(':id')

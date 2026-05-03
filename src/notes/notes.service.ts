@@ -21,8 +21,38 @@ export class NotesService {
     return note.save();
   }
 
-  async findAll(userId: string): Promise<NoteDocument[]> {
-    return this.noteModel.find({ userId }).sort({ createdAt: -1 }).exec();
+  async findAll(
+    userId: string,
+    search?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ notes: NoteDocument[]; total: number; page: number; totalPages: number }> {
+    const query: any = { userId };
+
+    if (search) {
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { content: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const skip = (page - 1) * limit;
+    const [notes, total] = await Promise.all([
+      this.noteModel
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.noteModel.countDocuments(query).exec(),
+    ]);
+
+    return {
+      notes,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOne(userId: string, id: string): Promise<NoteDocument> {

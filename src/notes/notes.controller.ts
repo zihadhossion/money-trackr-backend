@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { NotesService } from './notes.service';
@@ -26,9 +27,19 @@ export class NotesController {
   }
 
   @Get()
-  async findAll(@CurrentUser() user: AuthUserDto) {
-    const notes = await this.notesService.findAll(user.uid);
-    return { notes };
+  async findAll(
+    @CurrentUser() user: AuthUserDto,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const result = await this.notesService.findAll(
+      user.uid,
+      search,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 10,
+    );
+    return result;
   }
 
   @Get(':id')

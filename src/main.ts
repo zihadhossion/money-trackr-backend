@@ -1,6 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
+import express from 'express';
+import * as path from 'path';
 import { AppModule } from './app.module';
 
 export async function createApp(): Promise<INestApplication> {
@@ -14,6 +16,9 @@ export async function createApp(): Promise<INestApplication> {
 
   // Cookie parser
   app.use(cookieParser(process.env.COOKIE_SECRET));
+
+  // Uploaded files
+  app.use('/api/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   // Global validation pipe
   app.useGlobalPipes(

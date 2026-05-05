@@ -1,24 +1,22 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, INestApplication } from '@nestjs/common';
-import cookieParser from 'cookie-parser';
-import express from 'express';
-import * as path from 'path';
-import { AppModule } from './app.module';
+import { NestFactory } from "@nestjs/core";
+import { ValidationPipe, INestApplication } from "@nestjs/common";
+import cookieParser from "cookie-parser";
+import * as dotenv from "dotenv";
+import { AppModule } from "./app.module";
+
+dotenv.config();
 
 export async function createApp(): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule);
 
   // Enable CORS
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
     credentials: true,
   });
 
   // Cookie parser
   app.use(cookieParser(process.env.COOKIE_SECRET));
-
-  // Uploaded files
-  app.use('/api/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   // Global validation pipe
   app.useGlobalPipes(
@@ -30,7 +28,7 @@ export async function createApp(): Promise<INestApplication> {
   );
 
   // Global prefix
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix("api");
 
   return app;
 }
@@ -43,6 +41,6 @@ async function bootstrap() {
 }
 
 // Only bootstrap if not in Vercel/Serverless environment
-if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
+if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
   bootstrap();
 }

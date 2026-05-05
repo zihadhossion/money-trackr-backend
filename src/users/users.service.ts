@@ -10,6 +10,7 @@ interface CreateUserDto {
   email: string;
   displayName: string;
   photoURL: string;
+  photoPublicId?: string;
 }
 
 @Injectable()
@@ -52,10 +53,14 @@ export class UsersService {
 
   async updateProfileImage(
     uid: string,
-    photoURL: string,
+    profileImage: { photoURL: string; photoPublicId: string },
   ): Promise<UserDocument> {
     const user = await this.userModel
-      .findOneAndUpdate({ uid }, { $set: { photoURL } }, { new: true })
+      .findOneAndUpdate(
+        { uid },
+        { $set: { photoURL: profileImage.photoURL, photoPublicId: profileImage.photoPublicId } },
+        { new: true },
+      )
       .exec();
 
     if (!user) {

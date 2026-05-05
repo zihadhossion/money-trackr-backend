@@ -5,26 +5,24 @@ import {
   Get,
   Put,
   Post,
-  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Request } from "express";
-import * as fs from "fs";
-import * as path from "path";
+import type { UploadApiErrorResponse, UploadApiResponse } from "cloudinary";
 
 import { UsersService } from "./users.service";
 import { AuthGuard } from "../common/guards/auth.guard";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { AuthUserDto } from "../auth/dto";
+import cloudinary from "../config/cloudinary.config";
 
 import { UpdateSettingsDto, UpdateProfileDto } from "./dto";
 
 const multer = require("multer");
 
-const profileUploadDir = path.join(process.cwd(), "uploads", "profile");
 const allowedImageTypes = new Set([
   "image/jpeg",
   "image/png",
@@ -32,28 +30,7 @@ const allowedImageTypes = new Set([
   "image/gif",
 ]);
 
-const profileImageStorage = multer.diskStorage({
-  destination: (
-    _req: Request,
-    _file: any,
-    callback: (error: Error | null, destination: string) => void,
-  ) => {
-    fs.mkdirSync(profileUploadDir, { recursive: true });
-    callback(null, profileUploadDir);
-  },
-  filename: (
-    _req: Request,
-    file: any,
-    callback: (error: Error | null, filename: string) => void,
-  ) => {
-    const extension =
-      path.extname(file.originalname || "").toLowerCase() || ".jpg";
-    callback(
-      null,
-      `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`,
-    );
-  },
-});
+const profileImageStorage = multer.memoryStorage();
 
 @Controller("users")
 @UseGuards(AuthGuard)
@@ -105,21 +82,55 @@ export class UsersController {
   async uploadProfileImage(
     @CurrentUser() user: AuthUserDto,
     @UploadedFile() file: any,
-    @Req() req: Request,
   ) {
+    if (
+      !process.env.CLOUDINARY_CLOUD_NAME ||
+      !process.env.CLOUDINARY_API_KEY ||
+      !process.env.CLOUDINARY_API_SECRET
+    ) {
+      throw new BadRequestException("Cloudinary is not configured");
+    }
+
     if (!file) {
       throw new BadRequestException("Image file is required");
     }
 
-    const publicBaseUrl =
-      process.env.API_PUBLIC_URL || `${req.protocol}://${req.get("host")}/api`;
-    const photoURL = `${publicBaseUrl}/uploads/profile/${file.filename}`;
-    const updatedUser = await this.usersService.updateProfileImage(
-      user.uid,
-      photoURL,
-    );
+    const existingUser = await this.usersService.findByUid(user.uid);
+    if (!existingUser) {
+      throw new BadRequestException("User not found");
+    }
 
-    return { user: updatedUser, photoURL };
+    const folder = process.env.CLOUDINARY_FOLDER || undefined;
+    const uploadResult = await new Promise<UploadApiResponse>((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        { folder },
+        (error: UploadApiErrorResponse | undefined, result: UploadApiResponse | undefined) => {
+          if (error || !result) {
+            reject(error || new Error("Cloudinary upload failed"));
+            return;
+          }
+
+          resolve(result);
+        },
+      );
+
+      uploadStream.end(file.buffer);
+    });
+
+    if (existingUser.photoPublicId) {
+      try {
+        await cloudinary.uploader.destroy(existingUser.photoPublicId);
+      } catch (error) {
+        console.warn("Failed to remove previous profile image", error);
+      }
+    }
+
+    const updatedUser = await this.usersService.updateProfileImage(user.uid, {
+      photoURL: uploadResult.secure_url,
+      photoPublicId: uploadResult.public_id,
+    });
+
+    return { user: updatedUser, photoURL: uploadResult.secure_url };
   }
 
   @Put("settings")

@@ -17,6 +17,9 @@ export class User {
   @Prop({ default: '' })
   photoURL: string;
 
+  @Prop({ default: '' })
+  photoPublicId: string;
+
   @Prop({ type: Object, default: { currency: 'BDT', theme: 'light', monthlyBudget: 0 } })
   settings: {
     currency: string;

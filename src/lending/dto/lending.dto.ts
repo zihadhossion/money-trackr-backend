@@ -1,6 +1,15 @@
-import { IsNumber, IsString, IsEnum, IsDateString, IsOptional, IsNotEmpty } from 'class-validator';
+import { Transform } from "class-transformer";
+import {
+  IsNumber,
+  IsString,
+  IsEnum,
+  IsDateString,
+  IsOptional,
+  IsNotEmpty,
+} from "class-validator";
 
 export class CreateLendingDto {
+  @Transform(({ value }) => (value === "" ? value : Number(value)))
   @IsNumber()
   @IsNotEmpty()
   amount: number;
@@ -9,7 +18,7 @@ export class CreateLendingDto {
   @IsNotEmpty()
   personName: string;
 
-  @IsEnum(['LENT', 'BORROWED'])
+  @IsEnum(["LENT", "BORROWED"])
   @IsNotEmpty()
   type: string;
 
@@ -17,6 +26,7 @@ export class CreateLendingDto {
   @IsNotEmpty()
   date: string;
 
+  @Transform(({ value }) => (value === "" ? undefined : value))
   @IsDateString()
   @IsOptional()
   dueDate?: string;
@@ -27,6 +37,7 @@ export class CreateLendingDto {
 }
 
 export class UpdateLendingDto {
+  @Transform(({ value }) => (value === "" ? value : Number(value)))
   @IsNumber()
   @IsOptional()
   amount?: number;
@@ -35,7 +46,7 @@ export class UpdateLendingDto {
   @IsOptional()
   personName?: string;
 
-  @IsEnum(['LENT', 'BORROWED'])
+  @IsEnum(["LENT", "BORROWED"])
   @IsOptional()
   type?: string;
 
@@ -43,11 +54,12 @@ export class UpdateLendingDto {
   @IsOptional()
   date?: string;
 
+  @Transform(({ value }) => (value === "" ? undefined : value))
   @IsDateString()
   @IsOptional()
   dueDate?: string;
 
-  @IsEnum(['PENDING', 'PAID', 'PARTIAL'])
+  @IsEnum(["PENDING", "PAID", "PARTIAL"])
   @IsOptional()
   status?: string;
 

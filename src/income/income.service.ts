@@ -29,14 +29,15 @@ export class IncomeService {
     endDate?: Date,
     page = 1,
     limit = 10,
-  ): Promise<{ incomes: IncomeDocument[]; total: number; page: number; totalPages: number }> {
+  ): Promise<{ incomes: IncomeDocument[]; total: number; page: number; totalPages: number; periodTotal: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
     const skip = (page - 1) * limit;
-    const [incomes, total] = await Promise.all([
+    const [incomes, total, periodTotal] = await Promise.all([
       this.incomeModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
       this.incomeModel.countDocuments(query).exec(),
+      this.getTotalByDateRange(userId, startDate, endDate),
     ]);
-    return { incomes, total, page, totalPages: Math.ceil(total / limit) };
+    return { incomes, total, page, totalPages: Math.ceil(total / limit), periodTotal };
   }
 
   async findOne(userId: string, id: string): Promise<IncomeDocument> {

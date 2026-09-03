@@ -21,6 +21,8 @@ export class LendingController {
     @CurrentUser() user: AuthUserDto,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('type') type?: string,
+    @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -32,6 +34,8 @@ export class LendingController {
       end,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
+      type,
+      status,
     );
   }
 

@@ -1,4 +1,4 @@
-import { IsNumber, IsString, IsDateString, IsOptional, IsBoolean, Min } from 'class-validator';
+import { IsNumber, IsString, IsDateString, IsOptional, Min } from 'class-validator';
 
 export class CreateExpenseDto {
   @IsNumber()
@@ -14,8 +14,4 @@ export class CreateExpenseDto {
   @IsString()
   @IsOptional()
   notes?: string;
-
-  @IsBoolean()
-  @IsOptional()
-  isRecurring?: boolean;
 }

@@ -19,9 +19,6 @@ export class Expense {
 
   @Prop({ default: '' })
   notes: string;
-
-  @Prop({ default: false })
-  isRecurring: boolean;
 }
 
 export const ExpenseSchema = SchemaFactory.createForClass(Expense);

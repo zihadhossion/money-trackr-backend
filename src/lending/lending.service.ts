@@ -31,8 +31,12 @@ export class LendingService {
     endDate?: Date,
     page = 1,
     limit = 10,
+    type?: string,
+    status?: string,
   ): Promise<{ lendings: Lending[]; total: number; page: number; totalPages: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
+    if (type) query.type = type;
+    if (status) query.status = status;
     const skip = (page - 1) * limit;
     const [lendings, total] = await Promise.all([
       this.lendingModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),

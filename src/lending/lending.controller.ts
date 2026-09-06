@@ -23,6 +23,7 @@ export class LendingController {
     @Query('endDate') endDate?: string,
     @Query('type') type?: string,
     @Query('status') status?: string,
+    @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -36,6 +37,7 @@ export class LendingController {
       limit ? parseInt(limit, 10) : 10,
       type,
       status,
+      search,
     );
   }
 

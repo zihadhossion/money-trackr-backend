@@ -5,7 +5,7 @@ import { Income, IncomeDocument } from './schemas/income.schema';
 import { CreateIncomeDto, UpdateIncomeDto } from './dto';
 import { I18nService } from 'nestjs-i18n';
 import { getCurrentLang } from '../common/utils/i18n.util';
-import { buildDateRangeQuery } from '../common/utils/query.util';
+import { buildDateRangeQuery, applyTextSearch } from '../common/utils/query.util';
 
 @Injectable()
 export class IncomeService {
@@ -27,15 +27,20 @@ export class IncomeService {
     userId: string,
     startDate?: Date,
     endDate?: Date,
+    category?: string,
+    search?: string,
     page = 1,
     limit = 10,
   ): Promise<{ incomes: IncomeDocument[]; total: number; page: number; totalPages: number; periodTotal: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
+    if (category) query.category = category;
+    applyTextSearch(query, search, ['category', 'source', 'notes']);
     const skip = (page - 1) * limit;
     const [incomes, total, periodTotal] = await Promise.all([
       this.incomeModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
       this.incomeModel.countDocuments(query).exec(),
-      this.getTotalByDateRange(userId, startDate, endDate),
+      // Mirrors the row query, so the header total matches the rows listed.
+      this.sumMatching(query),
     ]);
     return { incomes, total, page, totalPages: Math.ceil(total / limit), periodTotal };
   }
@@ -74,8 +79,15 @@ export class IncomeService {
   }
 
   async getTotalByDateRange(userId: string, startDate?: Date, endDate?: Date): Promise<number> {
+    return this.sumMatching(buildDateRangeQuery(userId, startDate, endDate));
+  }
+
+  // Sums whatever the given query selects. findAll hands it the fully
+  // filtered query; the dashboard's date-range totals go through
+  // getTotalByDateRange above.
+  private async sumMatching(query: any): Promise<number> {
     const result = await this.incomeModel.aggregate([
-      { $match: buildDateRangeQuery(userId, startDate, endDate) },
+      { $match: query },
       {
         $group: {
           _id: null,

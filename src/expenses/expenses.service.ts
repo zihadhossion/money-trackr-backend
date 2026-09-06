@@ -5,7 +5,7 @@ import { Expense, ExpenseDocument } from './schemas/expense.schema';
 import { CreateExpenseDto, UpdateExpenseDto } from './dto';
 import { I18nService } from 'nestjs-i18n';
 import { getCurrentLang } from '../common/utils/i18n.util';
-import { buildDateRangeQuery } from '../common/utils/query.util';
+import { buildDateRangeQuery, applyTextSearch } from '../common/utils/query.util';
 
 @Injectable()
 export class ExpensesService {
@@ -28,19 +28,24 @@ export class ExpensesService {
     startDate?: Date,
     endDate?: Date,
     category?: string,
+    search?: string,
     page = 1,
     limit = 10,
   ): Promise<{ expenses: ExpenseDocument[]; total: number; page: number; totalPages: number; periodTotal: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
     if (category) query.category = category;
+    applyTextSearch(query, search, ['category', 'notes']);
     const skip = (page - 1) * limit;
-    
+
     const [expenses, total, periodTotal] = await Promise.all([
       this.expenseModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),
       this.expenseModel.countDocuments(query).exec(),
-      this.getTotalByDateRange(userId, startDate, endDate),
+      // The same query the rows come from, so the header total describes what
+      // is actually listed. Summing only the date range meant a category
+      // filter showed the whole month's figure above three filtered rows.
+      this.sumMatching(query),
     ]);
-    
+
     return { expenses, total, page, totalPages: Math.ceil(total / limit), periodTotal };
   }
 
@@ -78,8 +83,15 @@ export class ExpensesService {
   }
 
   async getTotalByDateRange(userId: string, startDate?: Date, endDate?: Date): Promise<number> {
+    return this.sumMatching(buildDateRangeQuery(userId, startDate, endDate));
+  }
+
+  // Sums whatever the given query selects. findAll hands it the fully
+  // filtered query; the dashboard's date-range totals go through
+  // getTotalByDateRange above.
+  private async sumMatching(query: any): Promise<number> {
     const result = await this.expenseModel.aggregate([
-      { $match: buildDateRangeQuery(userId, startDate, endDate) },
+      { $match: query },
       {
         $group: {
           _id: null,

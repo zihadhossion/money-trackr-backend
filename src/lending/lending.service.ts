@@ -5,7 +5,7 @@ import { Lending, LendingDocument } from './schemas/lending.schema';
 import { CreateLendingDto, UpdateLendingDto } from './dto';
 import { I18nService } from 'nestjs-i18n';
 import { getCurrentLang } from '../common/utils/i18n.util';
-import { buildDateRangeQuery } from '../common/utils/query.util';
+import { buildDateRangeQuery, applyTextSearch } from '../common/utils/query.util';
 
 @Injectable()
 export class LendingService {
@@ -33,10 +33,12 @@ export class LendingService {
     limit = 10,
     type?: string,
     status?: string,
+    search?: string,
   ): Promise<{ lendings: Lending[]; total: number; page: number; totalPages: number }> {
     const query = buildDateRangeQuery(userId, startDate, endDate);
     if (type) query.type = type;
     if (status) query.status = status;
+    applyTextSearch(query, search, ['personName', 'notes']);
     const skip = (page - 1) * limit;
     const [lendings, total] = await Promise.all([
       this.lendingModel.find(query).sort({ date: -1 }).skip(skip).limit(limit).exec(),

@@ -124,4 +124,24 @@ export class ExpensesService {
       },
     ]).exec();
   }
+
+  // month is 1-12, taken in the given IANA timezone. Months with no expenses are omitted.
+  async getMonthlyTotals(userId: string, startDate: Date, endDate: Date, timezone: string): Promise<{ month: number; total: number }[]> {
+    return this.expenseModel.aggregate([
+      { $match: buildDateRangeQuery(userId, startDate, endDate) },
+      {
+        $group: {
+          _id: { $month: { date: '$date', timezone } },
+          total: { $sum: '$amount' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          month: '$_id',
+          total: 1,
+        },
+      },
+    ]).exec();
+  }
 }

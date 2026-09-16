@@ -21,7 +21,7 @@ export class DashboardService {
     const currentMonth = now.getMonth();
     
     const currentMonthStartDate = new Date(currentYear, currentMonth, 1);
-    const currentMonthEndDate = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59);
+    const currentMonthEndDate = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59, 999);
 
     const [
       allTimeIncome, 
@@ -66,7 +66,7 @@ export class DashboardService {
     month: number,
   ): Promise<CategoryBreakdownDto[]> {
     const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0, 23, 59, 59);
+    const endDate = new Date(year, month, 0, 23, 59, 59, 999);
     const categories = await service.getByCategory(userId, startDate, endDate);
     const total = categories.reduce((sum, cat) => sum + cat.total, 0);
     return categories.map(cat => ({
@@ -77,31 +77,31 @@ export class DashboardService {
   }
 
   async getMonthlyTrends(userId: string, year: number): Promise<MonthlyTrendDto[]> {
-    const trends: MonthlyTrendDto[] = [];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const startDate = new Date(year, 0, 1);
+    const endDate = new Date(year, 11, 31, 23, 59, 59, 999);
+    // The year bounds above are in the server's local time; bucket months in the
+    // same zone so an entry near a month boundary lands where the range says it does.
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-    for (let month = 1; month <= 12; month++) {
-      const startDate = new Date(year, month - 1, 1);
-      const endDate = new Date(year, month, 0, 23, 59, 59);
+    const [incomeByMonth, expensesByMonth] = await Promise.all([
+      this.incomeService.getMonthlyTotals(userId, startDate, endDate, timezone),
+      this.expensesService.getMonthlyTotals(userId, startDate, endDate, timezone),
+    ]);
 
-      const [income, expenses] = await Promise.all([
-        this.incomeService.getTotalByDateRange(userId, startDate, endDate),
-        this.expensesService.getTotalByDateRange(userId, startDate, endDate),
-      ]);
+    const income = new Map(incomeByMonth.map(m => [m.month, m.total]));
+    const expenses = new Map(expensesByMonth.map(m => [m.month, m.total]));
 
-      trends.push({
-        month: months[month - 1],
-        income,
-        expenses,
-      });
-    }
-
-    return trends;
+    return months.map((name, i) => ({
+      month: name,
+      income: income.get(i + 1) || 0,
+      expenses: expenses.get(i + 1) || 0,
+    }));
   }
 
   async getYearlyOverview(userId: string, year: number): Promise<{ totalIncome: number; totalExpenses: number; balance: number }> {
     const startDate = new Date(year, 0, 1);
-    const endDate = new Date(year, 11, 31, 23, 59, 59);
+    const endDate = new Date(year, 11, 31, 23, 59, 59, 999);
 
     const [totalIncome, totalExpenses, lendingFlows] = await Promise.all([
       this.incomeService.getTotalByDateRange(userId, startDate, endDate),

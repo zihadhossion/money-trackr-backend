@@ -28,12 +28,22 @@ export class AuthService {
     }
   }
 
-  async loginWithGoogle(googleAccessToken: string): Promise<{ user: AuthUserDto; accessToken: string; refreshToken: string }> {
-    const userInfo: any = await this.verifyToken(googleAccessToken);  
+  async verifyGoogleIdToken(idToken: string): Promise<any> {
+    try {
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      return ticket.getPayload();
+    } catch (error) {
+      throw new UnauthorizedException(this.i18n.t('auth.invalid_google_id_token', { lang: getCurrentLang() }));
+    }
+  }
 
+  private async findOrCreateUserFromGoogle(userInfo: any) {
     // Use user's email to see if they exist (in case Google sub is different from old Firebase uid)
     let user = userInfo.email ? await this.usersService.findByEmail?.(userInfo.email) : null;
-    
+
     // If findByEmail doesn't exist or didn't find, fallback to finding by uid (sub)
     if (!user) {
       user = await this.usersService.findByUid(userInfo.sub);
@@ -48,6 +58,15 @@ export class AuthService {
       });
     }
 
+    return user;
+  }
+
+  async loginWithGoogle(tokens: { accessToken?: string; idToken?: string }): Promise<{ user: AuthUserDto; accessToken: string; refreshToken: string }> {
+    const userInfo: any = tokens.idToken
+      ? await this.verifyGoogleIdToken(tokens.idToken)
+      : await this.verifyToken(tokens.accessToken!);
+
+    const user = await this.findOrCreateUserFromGoogle(userInfo);
     const authUser = this.toAuthUserDto(user);
 
     const accessToken = await this.generateAccessToken(authUser);

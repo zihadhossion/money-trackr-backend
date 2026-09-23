@@ -32,13 +32,16 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() loginDto: LoginDto, @Res() res: Response) {
-    const { accessToken: googleAccessToken } = loginDto as any;
+    const { accessToken: googleAccessToken, credential } = loginDto as any;
 
-    if (!googleAccessToken) {
-      throw new UnauthorizedException('Access token is required');
+    if (!googleAccessToken && !credential) {
+      throw new UnauthorizedException('Access token or credential is required');
     }
 
-    const { user, accessToken, refreshToken } = await this.authService.loginWithGoogle(googleAccessToken);
+    const { user, accessToken, refreshToken } = await this.authService.loginWithGoogle({
+      accessToken: googleAccessToken,
+      idToken: credential,
+    });
 
     const base = this.buildBaseCookieOptions();
     res.cookie(this.accessTokenName, accessToken, {
